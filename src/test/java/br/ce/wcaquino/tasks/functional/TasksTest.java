@@ -1,73 +1,90 @@
 package br.ce.wcaquino.tasks.functional;
 
+import java.net.MalformedURLException;
+import java.net.URL;
 import java.util.concurrent.TimeUnit;
 
-import org.junit.After;
 import org.junit.Assert;
-import org.junit.Before;
 import org.junit.Test;
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
-import org.openqa.selenium.chrome.ChromeDriver;
+import org.openqa.selenium.remote.DesiredCapabilities;
+import org.openqa.selenium.remote.RemoteWebDriver;
 
 public class TasksTest {
+	
+	public WebDriver acessarAplicacao() throws MalformedURLException {
+		DesiredCapabilities cap = DesiredCapabilities.chrome();
+		WebDriver driver = new RemoteWebDriver(new URL("http://localhost:4444/wd/hub"), cap);
+		//driver.navigate().to("http://host.docker.internal:8001/tasks");
+		driver.navigate().to("http://192.168.31.44:8001/tasks");
+		driver.manage().timeouts().implicitlyWait(10, TimeUnit.SECONDS);
+		return driver;
+	}
 
-    private WebDriver driver;
+	@Test
+	public void deveSalvarTarefaComSucesso() throws MalformedURLException {
+		WebDriver driver = acessarAplicacao();
+		try {
+			driver.findElement(By.id("addTodo")).click();
+			driver.findElement(By.id("task")).sendKeys("Teste via Selenium");
+			driver.findElement(By.id("dueDate")).sendKeys("10/10/2030");
+			driver.findElement(By.id("saveButton")).click();
 
-    @Before
-    public void setUp() {
-        driver = new ChromeDriver();
-        driver.manage().timeouts().implicitlyWait(10, TimeUnit.SECONDS);
-        driver.navigate().to("http://127.0.0.1:8001/tasks");
-    }
+			String message = driver.findElement(By.id("message")).getText();
+			Assert.assertEquals("Success!", message);
 
-    @After
-    public void tearDown() {
-        if (driver != null) {
-            driver.quit();
-        }
-    }
+		} finally {
+			driver.quit();
+		}
+	}
 
-    @Test
-    public void deveSalvarTarefaComSucesso() {
-        driver.findElement(By.id("addTodo")).click();
-        driver.findElement(By.id("task")).sendKeys("Teste via Selenium");
-        driver.findElement(By.id("dueDate")).sendKeys("10/10/2030");
-        driver.findElement(By.id("saveButton")).click();
+	@Test
+	public void naoDeveSalvarTarefaSemDescricao() throws MalformedURLException {
+		WebDriver driver = acessarAplicacao();
+		try {
+			driver.findElement(By.id("addTodo")).click();
+			driver.findElement(By.id("dueDate")).sendKeys("10/10/2030");
+			driver.findElement(By.id("saveButton")).click();
 
-        String message = driver.findElement(By.id("message")).getText();
-        Assert.assertEquals("Success!", message);
-    }
-    
-    @Test
-    public void naoDeveSalvarTarefaSemDescricao() {
-        driver.findElement(By.id("addTodo")).click();
-        driver.findElement(By.id("dueDate")).sendKeys("10/10/2030");
-        driver.findElement(By.id("saveButton")).click();
+			String message = driver.findElement(By.id("message")).getText();
+			Assert.assertEquals("Fill the task description.", message);
 
-        String message = driver.findElement(By.id("message")).getText();
-        Assert.assertEquals("Fill the task description.", message);
-    }
-    
-    @Test
-    public void naoDeveSalvarTarefaSemData() {
-        driver.findElement(By.id("addTodo")).click();
-        driver.findElement(By.id("task")).sendKeys("Teste via Selenium");
-        driver.findElement(By.id("saveButton")).click();
+		} finally {
+			driver.quit();
+		}
+	}
 
-        String message = driver.findElement(By.id("message")).getText();
-        Assert.assertEquals("Fill the due date.", message);
-    }
-    
-    @Test
-    public void naoDeveSalvarTarefaComDataPassada() {
-        driver.findElement(By.id("addTodo")).click();
-        driver.findElement(By.id("task")).sendKeys("Teste via Selenium");
-        driver.findElement(By.id("dueDate")).sendKeys("10/10/2020");
-        driver.findElement(By.id("saveButton")).click();
+	@Test
+	public void naoDeveSalvarTarefaSemData() throws MalformedURLException {
+		WebDriver driver = acessarAplicacao();
+		try {
+			driver.findElement(By.id("addTodo")).click();
+			driver.findElement(By.id("task")).sendKeys("Teste via Selenium");
+			driver.findElement(By.id("saveButton")).click();
 
-        String message = driver.findElement(By.id("message")).getText();
-        Assert.assertEquals("Due date must not be in past", message);
-    }
+			String message = driver.findElement(By.id("message")).getText();
+			Assert.assertEquals("Fill the due date.", message);
+
+		} finally {
+			driver.quit();
+		}
+	}
+
+	@Test
+	public void naoDeveSalvarTarefaComDataPassada() throws MalformedURLException {
+		WebDriver driver = acessarAplicacao();
+		try {
+			driver.findElement(By.id("addTodo")).click();
+			driver.findElement(By.id("task")).sendKeys("Teste via Selenium");
+			driver.findElement(By.id("dueDate")).sendKeys("10/10/2020");
+			driver.findElement(By.id("saveButton")).click();
+
+			String message = driver.findElement(By.id("message")).getText();
+			Assert.assertEquals("Due date must not be in past", message);
+
+		} finally {
+			driver.quit();
+		}
+	}
 }
-
